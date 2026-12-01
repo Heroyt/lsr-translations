@@ -1,7 +1,7 @@
 {
   "name": "lsr/translations",
-  "version": "0.1.0",
-  "description": "Framework-neutral native gettext localization runtime with optional Laravel integration.",
+  "version": "0.2.0",
+  "description": "Framework-neutral gettext localization runtime (native gettext or compiled PHP catalogs) with optional Laravel integration.",
   "type": "library",
   "license": "MIT",
   "homepage": "https://github.com/Heroyt/lsr-translations",
