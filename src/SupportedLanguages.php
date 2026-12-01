@@ -74,6 +74,15 @@ final readonly class SupportedLanguages
         return new Locale($id . '_' . $country, $id, $country, $found);
     }
 
+    /** @return list<non-empty-string> Every supported locale code (`cs_CZ`), in configuration order. */
+    public function codes(): array {
+        $codes = [];
+        foreach ($this->languages as $language => $country) {
+            $codes[] = $language . '_' . $country;
+        }
+        return $codes;
+    }
+
     /** Short language identifier: `cs_CZ` => `cs`; identifiers with a script or region variant stay whole. */
     public static function languageId(Language $language): string {
         $split = explode('_', $language->id);

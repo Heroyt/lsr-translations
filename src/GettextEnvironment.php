@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 namespace Lsr\Translations;
 
-use InvalidArgumentException;
-
 /**
- * Applies a locale to the process-global native gettext state.
+ * Applies a locale to the process-global native gettext state (`native` driver).
  *
  * `setlocale()`, the environment and domain bindings are shared by the whole PHP process (and every
  * thread of a ZTS build). Apply locales sequentially; concurrent requests in one process need isolated
- * workers.
+ * workers or the `php` driver.
  */
-final readonly class GettextEnvironment
+final readonly class GettextEnvironment implements LocaleEnvironment
 {
     /** @var array<string, string> Additional text domain => language directory. */
     public array $domains;
+    private DomainBindings $bindings;
 
     /**
      * @param string $defaultDomain Domain selected with `textdomain()` and used for messages without a domain.
@@ -28,19 +27,8 @@ final readonly class GettextEnvironment
         public string $directory,
         array $domains = [],
     ) {
-        self::assertDomain($defaultDomain);
-        self::assertDirectory($directory);
-        $normalized = [];
-        foreach ($domains as $domain => $domainDirectory) {
-            $domain = (string) $domain;
-            self::assertDomain($domain);
-            if ( ! is_string($domainDirectory)) {
-                throw new InvalidArgumentException('The directory of text domain "' . $domain . '" must be a string.');
-            }
-            self::assertDirectory($domainDirectory);
-            $normalized[$domain] = rtrim($domainDirectory, '/\\');
-        }
-        $this->domains = $normalized;
+        $this->bindings = new DomainBindings($defaultDomain, $directory, $domains);
+        $this->domains = $this->bindings->domains;
     }
 
     /** Return a copy that also binds `$domain`, by default to the main language directory. */
@@ -50,11 +38,7 @@ final readonly class GettextEnvironment
 
     /** @return array<string, string> Every bound domain => directory, starting with the default domain. */
     public function bindings(): array {
-        $bindings = [$this->defaultDomain => rtrim($this->directory, '/\\')];
-        foreach ($this->domains as $domain => $directory) {
-            $bindings[$domain] = $directory;
-        }
-        return $bindings;
+        return $this->bindings->all();
     }
 
     public function apply(Locale $locale): void {
@@ -75,19 +59,8 @@ final readonly class GettextEnvironment
             bindtextdomain((string) $domain, $directory);
             bind_textdomain_codeset((string) $domain, 'UTF-8');
         }
-        // Re-selecting the default domain also invalidates GNU gettext's translation cache.
+        // Re-selecting the default domain also invalidates GNU gettext's translation cache. Without it the first
+        // applied locale keeps being served (verified with GNU libintl on glibc and musl).
         textdomain($this->defaultDomain);
-    }
-
-    private static function assertDomain(string $domain): void {
-        if (preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]*$/D', $domain) !== 1) {
-            throw new InvalidArgumentException('Text domain "' . $domain . '" must be a safe ASCII filename component.');
-        }
-    }
-
-    private static function assertDirectory(string $directory): void {
-        if (trim($directory) === '' || str_contains($directory, "\0")) {
-            throw new InvalidArgumentException('The language directory must be a non-empty filesystem path.');
-        }
     }
 }

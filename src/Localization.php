@@ -7,10 +7,10 @@ namespace Lsr\Translations;
 use Gettext\Languages\Language;
 
 /**
- * The application's current and default language, applied to native gettext.
+ * The application's current and default language, applied to the driver's {@see LocaleEnvironment}.
  *
- * Construction applies the default language. Changing the locale applies it to the process immediately;
- * selecting the already active locale is a no-op.
+ * Construction applies the default language. Changing the locale applies it immediately; selecting the
+ * already active locale is a no-op.
  */
 final class Localization
 {
@@ -20,7 +20,7 @@ final class Localization
     /** @throws InvalidLanguageException */
     public function __construct(
         public readonly SupportedLanguages $languages,
-        public readonly GettextEnvironment $environment,
+        public readonly LocaleEnvironment $environment,
         string $defaultLanguage,
     ) {
         $this->setDefaultLanguage($defaultLanguage);
@@ -40,6 +40,28 @@ final class Localization
             $this->environment->apply($locale);
         }
         return $this->locale;
+    }
+
+    /**
+     * Run `$callback` with `$language` active, then restore the previous locale, also when the callback throws
+     * or changes the locale itself.
+     *
+     * @template T
+     * @param callable(): T $callback
+     * @return T
+     * @throws InvalidLanguageException
+     */
+    public function withLocale(string $language, callable $callback): mixed {
+        $previous = $this->locale;
+        $this->setLocale($language);
+        try {
+            return $callback();
+        } finally {
+            if ($this->locale->code !== $previous->code) {
+                $this->locale = $previous;
+                $this->environment->apply($previous);
+            }
+        }
     }
 
     public function supports(string $language): bool {

@@ -32,17 +32,21 @@
   },
   "require": {
     "php": ">=8.4",
-    "ext-gettext": "*",
     "gettext/languages": "^2.10"
   },
   "require-dev": {
+    "ext-gettext": "*",
     "friendsofphp/php-cs-fixer": "^3.95",
     "orchestra/testbench": "^10.0 || ^11.0",
     "phpstan/phpstan": "^2.0",
     "phpunit/phpunit": "^12.0 || ^13.0",
-    "gettext/gettext": "^5.7"
+    "gettext/gettext": "^5.7",
+    "symfony/console": "^7.4 || ^8.0"
   },
   "suggest": {
+    "ext-gettext": "for the native driver (the default); the php driver needs no extension.",
+    "gettext/gettext": "^5.7 to write PHP catalogs (PhpCatalogWriter, CatalogCompiler) and for the translations commands.",
+    "symfony/console": "^7.4 || ^8.0 for the translations:compile and translations:laravel:extract commands.",
     "laravel/framework": "^12.0 || ^13.0 for the optional Laravel service provider."
   },
   "conflict": {

@@ -21,8 +21,8 @@ final class NativeGettextTest extends TestCase
     private string $otherDomain;
 
     protected function setUp(): void {
-        if ( ! GettextFixture::supportsLocales('cs_CZ', 'de_DE')) {
-            self::markTestSkipped('Native gettext tests require cs_CZ and de_DE locales.');
+        if ( ! extension_loaded('gettext') || ! GettextFixture::supportsLocales('cs_CZ', 'de_DE')) {
+            self::markTestSkipped('Native gettext tests require ext-gettext and the cs_CZ and de_DE locales.');
         }
         $this->fixture = new GettextFixture();
         // Unique domains avoid native gettext's per-process catalog cache between tests.

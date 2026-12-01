@@ -8,6 +8,7 @@ use FilesystemIterator;
 use Gettext\Generator\MoGenerator;
 use Gettext\Translation;
 use Gettext\Translations;
+use Lsr\Translations\Php\PhpCatalogWriter;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
@@ -46,6 +47,8 @@ final class GettextFixture
     }
 
     /**
+     * Write one catalog as both drivers read it: `<domain>.mo` (native) and `<domain>.php` (php).
+     *
      * @param list<array{0: ?string, 1: string, 2: string|list<string>, 3?: string}> $entries
      *     [context, message, translation or plural translations, untranslated plural]
      */
@@ -53,11 +56,12 @@ final class GettextFixture
         string $locale,
         string $domain,
         array $entries,
-        int $pluralCount = 2,
-        string $pluralExpression = 'n != 1',
+        ?int $pluralCount = null,
+        ?string $pluralExpression = null,
     ): void {
+        [$cldrCount, $cldrExpression] = PhpCatalogWriter::pluralRule($locale);
         $translations = Translations::create($domain, $locale);
-        $translations->getHeaders()->setPluralForm($pluralCount, $pluralExpression);
+        $translations->getHeaders()->setPluralForm($pluralCount ?? $cldrCount, $pluralExpression ?? $cldrExpression);
         foreach ($entries as $entry) {
             $translation = Translation::create($entry[0], $entry[1]);
             if (is_array($entry[2])) {
@@ -77,6 +81,7 @@ final class GettextFixture
             $directory . '/' . $domain . '.mo',
             new MoGenerator()->includeHeaders()->generateString($translations),
         );
+        new PhpCatalogWriter()->write($translations, $locale, $directory . '/' . $domain . '.php');
     }
 
     public function restore(): void {

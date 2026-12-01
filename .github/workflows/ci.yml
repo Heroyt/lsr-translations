@@ -36,3 +36,19 @@ jobs:
         run: composer phpstan -- --no-progress --memory-limit=1G
       - name: PHPUnit
         run: composer test -- --no-coverage --fail-on-skipped
+  php-driver-without-gettext:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    name: PHP 8.5 without ext-gettext (php driver)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: ctype, dom, iconv, libxml, mbstring, tokenizer, xml, xmlwriter, :gettext
+          coverage: none
+          tools: composer:v2
+      - name: Install dependencies
+        run: composer update --prefer-dist --no-interaction --no-progress --ignore-platform-req=ext-gettext
+      - name: PHPUnit (native tests skip)
+        run: composer test -- --no-coverage
